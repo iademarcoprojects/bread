@@ -63,7 +63,7 @@ h1{font-size:clamp(26px,6vw,40px)}
 .mapbox{position:relative;height:clamp(360px,54vh,640px);background:var(--land);border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden}
 #map{position:absolute;inset:0;z-index:0}
 #map.sketch{touch-action:none;user-select:none;-webkit-user-select:none}
-#map svg{width:100%;height:100%;display:block;cursor:grab}
+#map.sketch>svg{width:100%;height:100%;display:block;cursor:grab}
 .mbtns{position:absolute;right:10px;top:10px;z-index:500;display:flex;flex-direction:column;gap:8px}
 .mbtns button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);display:grid;place-items:center;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:20px;font-weight:600}
 .mbtns button.on{background:var(--me);border-color:var(--me);color:#fff}
@@ -77,6 +77,9 @@ h1{font-size:clamp(26px,6vw,40px)}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(37,99,235,.55)}70%{box-shadow:0 0 0 16px rgba(37,99,235,0)}100%{box-shadow:0 0 0 0 rgba(37,99,235,0)}}
 .leaflet-div-icon{background:none;border:0}
 .leaflet-container{font-family:Inter,system-ui,sans-serif;background:var(--land)}
+.leaflet-control-attribution svg{width:12px!important;height:8px!important;display:inline!important}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}}
+:root[data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9)}
 .peek{position:absolute;left:10px;right:64px;bottom:10px;z-index:600;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;box-shadow:0 6px 20px rgba(0,0,0,.2);display:none;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center}
 .peek.show{display:grid}
 .peek .acts{grid-column:1/-1;display:flex;gap:8px}
@@ -268,7 +271,7 @@ const P=[
 /* ---------- text ---------- */
 const T={
 en:{title:"Bread Finder",sub:"Good bread near north Wilmington and on day trips.",
- capT:"Map © OpenStreetMap contributors, © CARTO. Tap a pin for details.",capS:"Simplified sketch map: pins are exact, roads and boundaries are approximate. Tap a pin for details.",
+ capT:"Map © OpenStreetMap contributors. Tap a pin for details.",capS:"Simplified sketch map: pins are exact, roads and boundaries are approximate. Tap a pin for details.",
  from:"From",base:"Fairfax",me:"My location",sort:"Sort by",dist:"Distance",rate:"Rating",cost:"Cost",
  types:{b:"Bakery",c:"Café & eatery",g:"Grocery & market"},openF:"Open now",notTried:"Not tried yet",
  count:(a,b)=>`${S.area?`${a} ${a===1?"place":"places"} in this map area`:`All ${a} places`}${a<b&&!S.area?` (of ${b}, filtered)`:""}, sorted by ${{dist:"distance",rate:"Google rating",cost:"estimated cost"}[S.sort]}${S.origin==="me"?" from your location":""}.`,
@@ -284,7 +287,7 @@ en:{title:"Bread Finder",sub:"Good bread near north Wilmington and on day trips.
  shared:"Link copied.",shareFail:"Copy this page's address from the browser to share it.",
  foot:["Ratings, review counts and hours: Google, retrieved December 7, 2026. Holiday hours may differ, so call ahead for a special trip.","Distances are straight-line; the drive is longer.","Cost is an estimated price level ($ to $$$) based on the type of shop, not verified loaf prices.","'Tried' marks are saved on this device only."]},
 fr:{title:"Trouve ton pain",sub:"Du bon pain près du nord de Wilmington et en balade.",
- capT:"Carte © contributeurs OpenStreetMap, © CARTO. Touchez une épingle pour les détails.",capS:"Carte simplifiée : les épingles sont exactes, routes et frontières approximatives. Touchez une épingle pour les détails.",
+ capT:"Carte © contributeurs OpenStreetMap. Touchez une épingle pour les détails.",capS:"Carte simplifiée : les épingles sont exactes, routes et frontières approximatives. Touchez une épingle pour les détails.",
  from:"Depuis",base:"Fairfax",me:"Ma position",sort:"Trier par",dist:"Distance",rate:"Note",cost:"Prix",
  types:{b:"Boulangerie",c:"Café & snack",g:"Supermarché & marché"},openF:"Ouvert",notTried:"Pas encore goûté",
  count:(a,b)=>`${S.area?`${a} adresse${a>1?"s":""} dans cette zone`:`Toutes les ${a} adresses`}${a<b&&!S.area?` (sur ${b}, filtrées)`:""}, triées par ${{dist:"distance",rate:"note Google",cost:"prix estimé"}[S.sort]}${S.origin==="me"?" depuis votre position":""}.`,
@@ -347,9 +350,7 @@ let MAP=null;
 function leafletMap(el){
   const m=L.map(el,{zoomControl:false,attributionControl:true,worldCopyJump:false}).setView([BASE.lat,BASE.lng],11);
   L.control.zoom({position:"bottomright"}).addTo(m);
-  const dark=document.documentElement.dataset.theme==="dark"||(document.documentElement.dataset.theme!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);
-  const url=dark?"https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png":"https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png";
-  const tl=L.tileLayer(url,{subdomains:"abcd",maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>'}).addTo(m);
+  const tl=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(m);
   let ok=false,dead=false;tl.on("tileload",()=>{ok=true});
   tl.on("tileerror",()=>{if(!ok&&!dead){dead=true;try{m.remove()}catch(e){}el.innerHTML="";el.className="";MAP=sketchMap(el);doNear();setCap()}});
   const mk={},dk={};let om=null;
